@@ -3,7 +3,7 @@ name: RT Monitor
 on:
   pull_request:
     paths:
-      - "scripts/rt_monitor.py"
+      - ".github/scripts/rt_monitor.py"
       - ".github/workflows/rt_monitor.yml"
   workflow_dispatch:
     inputs:
@@ -42,11 +42,11 @@ jobs:
 
       - name: Run RT Monitor
         run: |
-          python scripts/rt_monitor.py \
+          python .github/scripts/rt_monitor.py \
             --repo-dir "." \
-            --platforms "${{ inputs.platforms || 'hera,orion,hercules,gaeac6' }}" \
+            --platforms "${{ inputs.platforms || 'ursa,orion,hercules,gaeac6' }}" \
             --tests "${{ inputs.tests || '' }}" \
-            --since "${{ inputs.since_date || '2024-11-01' }}" \
+            --since "${{ inputs.since_date || '2025-11-01' }}" \
             --out-prefix "rt_monitor"
 
       - name: Upload RT Monitor artifacts

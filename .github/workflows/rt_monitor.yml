@@ -8,20 +8,30 @@ on:
   workflow_dispatch:
     inputs:
       platforms:
-        description: "Comma-separated platforms (e.g. hera,orion,hercules,gaeac6)"
+        description: "Comma-separated platforms"
         required: true
-        default: "hera,orion,hercules,gaeac6"
+        default: "ursa,orion,hercules,gaeac6"
         type: string
       tests:
-        description: "Comma-separated RT names (leave blank to auto-discover)"
-        required: false
-        default: ""
+        description: "Comma-separated RT names"
+        required: true
+        default: "cpld_control_c48_5deg,cpld_control_c24_5deg,cpld_control_c24_9deg,cpld_control_c12_9deg"
         type: string
       since_date:
         description: "Start date for git log (YYYY-MM-DD)"
         required: true
-        default: "2024-11-01"
+        default: "2025-11-01"
         type: string
+      iqr_window:
+        description: "Rolling window size (runs) for IQR"
+        required: false
+        default: "5"
+        type: string
+      show_iqr_band:
+        description: "Overlay shaded Q25-Q75 band on Panel 1"
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   rt_monitor:
@@ -45,8 +55,10 @@ jobs:
           python .github/scripts/rt_monitor.py \
             --repo-dir "." \
             --platforms "${{ inputs.platforms || 'ursa,orion,hercules,gaeac6' }}" \
-            --tests "${{ inputs.tests || '' }}" \
+            --tests "${{ inputs.tests || 'cpld_control_c48_5deg,cpld_control_c24_5deg,cpld_control_c24_9deg,cpld_control_c12_9deg' }}" \
             --since "${{ inputs.since_date || '2025-11-01' }}" \
+            --iqr-window "${{ inputs.iqr_window || '5' }}" \
+            ${{ inputs.show_iqr_band && '--show-iqr-band' || '' }} \
             --out-prefix "rt_monitor"
 
       - name: Upload RT Monitor artifacts

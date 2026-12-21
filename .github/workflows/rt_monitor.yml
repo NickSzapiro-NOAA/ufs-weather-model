@@ -1,26 +1,30 @@
-name: RT monitoring
+name: RT Monitor
 
 on:
+  pull_request:
+    paths:
+      - "scripts/rt_monitor.py"
+      - ".github/workflows/rt_monitor.yml"
   workflow_dispatch:
     inputs:
       platforms:
         description: "Comma-separated platforms (e.g. hera,orion,hercules,gaeac6)"
         required: true
-        default: "ursa,orion,hercules,gaeac6"
+        default: "hera,orion,hercules,gaeac6"
         type: string
       tests:
-        description: "Comma-separated RT names (leave blank to auto-discover s2sw_...)"
+        description: "Comma-separated RT names (leave blank to auto-discover)"
         required: false
         default: ""
         type: string
       since_date:
         description: "Start date for git log (YYYY-MM-DD)"
         required: true
-        default: "2025-11-01"
+        default: "2024-11-01"
         type: string
 
 jobs:
-  analyze:
+  rt_monitor:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository (full history)
@@ -36,18 +40,19 @@ jobs:
       - name: Install dependencies
         run: pip install pandas matplotlib tabulate
 
-      - name: Run multi-platform RT monitoring
+      - name: Run RT Monitor
         run: |
           python scripts/rt_monitor.py \
             --repo-dir "." \
-            --platforms "${{ inputs.platforms }}" \
-            --tests "${{ inputs.tests }}" \
-            --since "${{ inputs.since_date }}"
+            --platforms "${{ inputs.platforms || 'hera,orion,hercules,gaeac6' }}" \
+            --tests "${{ inputs.tests || '' }}" \
+            --since "${{ inputs.since_date || '2024-11-01' }}" \
+            --out-prefix "rt_monitor"
 
-      - name: Upload plot and CSV artifacts
+      - name: Upload RT Monitor artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: rt-competition-multi
+          name: rt_monitor
           path: |
-            rt_competition_multi.png
-            rt_competition_multi.csv
+            rt_monitor.png
+            rt_monitor.csv

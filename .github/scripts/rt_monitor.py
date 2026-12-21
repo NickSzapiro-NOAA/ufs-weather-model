@@ -78,30 +78,18 @@ def find_pr_commit(repo_dir, branch, pr_number):
 
 
 def parse_runtime_seconds(log_line):
-    # 1. HH:MM:SS
-    m_hms = re.search(r"\b(\d+):(\d{2}):(\d{2})\b", log_line)
-    if m_hms:
-        h, m, s = map(int, m_hms.groups())
-        return float(h * 3600 + m * 60 + s)
-
-    # 2. MM:SS (common in rt.sh logs)
-    m_ms = re.search(r"\b(\d+):(\d{2})\b", log_line)
-    if m_ms:
-        m, s = map(int, m_ms.groups())
-        return float(m * 60 + s)
-
-    # 3. Explicit seconds: "123s", "123.4 sec", "123 seconds"
-    m_sec = re.search(r"\b(\d+(?:\.\d+)?)\s*(?:s|sec|seconds)\b", log_line, re.I)
-    if m_sec:
-        return float(m_sec.group(1))
-
-    # 4. Parenthesized or bracketed bare number: "( 123 )" or "[123.4]"
-    m_paren = re.search(r"[\(\[]\s*(\d+(?:\.\d+)?)\s*[\)\]]", log_line)
-    if m_paren:
-        return float(m_paren.group(1))
-
-    return None
-
+    """
+    Extract the second bracketed time (runtime in MM:SS or HH:MM:SS) from lines like:
+    PASS -- TEST 'cpld_control_c48_5deg_oneapi' [07:36, 04:50](3120 MB)
+    """
+    m = re.search(r"\[\s*[\d:]+\s*,\s*(\d+):(\d{2})(?::(\d{2}))?\s*\]", log_line)
+    if not m:
+        return None
+    if m.group(3) is not None:  # HH:MM:SS fallback for >1 hr tests
+        h, mins, secs = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        return float(h * 3600 + mins * 60 + secs)
+    mins, secs = int(m.group(1)), int(m.group(2))
+    return float(mins * 60 + secs)
 
 def scrape_platform_logs(repo_dir, branch, tests, platforms, since_date):
     records = []

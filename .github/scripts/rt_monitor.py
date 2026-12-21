@@ -145,7 +145,7 @@ def summarize_and_plot(
     df,
     pr_date,
     pr_target,
-    out_prefix="rt_competition_multi",
+    out_prefix="rt_monitor",
     iqr_window=5,
     show_iqr_band=False,
 ):

@@ -78,20 +78,36 @@ def find_pr_commit(repo_dir, branch, pr_number):
 
 
 def parse_runtime_seconds(log_line):
+    # 1. HH:MM:SS
     m_hms = re.search(r"\b(\d+):(\d{2}):(\d{2})\b", log_line)
     if m_hms:
         h, m, s = map(int, m_hms.groups())
         return float(h * 3600 + m * 60 + s)
 
+    # 2. MM:SS (common in rt.sh logs)
+    m_ms = re.search(r"\b(\d+):(\d{2})\b", log_line)
+    if m_ms:
+        m, s = map(int, m_ms.groups())
+        return float(m * 60 + s)
+
+    # 3. Explicit seconds: "123s", "123.4 sec", "123 seconds"
     m_sec = re.search(r"\b(\d+(?:\.\d+)?)\s*(?:s|sec|seconds)\b", log_line, re.I)
     if m_sec:
         return float(m_sec.group(1))
+
+    # 4. Parenthesized or bracketed bare number: "( 123 )" or "[123.4]"
+    m_paren = re.search(r"[\(\[]\s*(\d+(?:\.\d+)?)\s*[\)\]]", log_line)
+    if m_paren:
+        return float(m_paren.group(1))
+
     return None
 
 
 def scrape_platform_logs(repo_dir, branch, tests, platforms, since_date):
     records = []
-    # Precompile regexes to match bare test names or compiler-suffixed names (e.g. _oneapi)
+    matched_but_unparsed = []
+    sample_raw_lines = []
+
     test_patterns = {
         t: re.compile(rf"['\s]{re.escape(t)}(?:_[A-Za-z0-9]+)?['\s]")
         for t in tests
@@ -120,6 +136,11 @@ def scrape_platform_logs(repo_dir, branch, tests, platforms, since_date):
             if not log_text:
                 continue
 
+            if not sample_raw_lines:
+                sample_raw_lines = [
+                    l for l in log_text.splitlines() if "PASS" in l or "cpld_" in l
+                ][:5]
+
             for line in log_text.splitlines():
                 for test, pat in test_patterns.items():
                     if pat.search(line):
@@ -133,6 +154,19 @@ def scrape_platform_logs(repo_dir, branch, tests, platforms, since_date):
                                 "test": test,
                                 "runtime_s": runtime,
                             })
+                        elif len(matched_but_unparsed) < 5:
+                            matched_but_unparsed.append(f"[{platform}] {line}")
+
+    if not records:
+        if matched_but_unparsed:
+            print("[debug] Test lines matched, but runtime regex failed on:")
+            for l in matched_but_unparsed:
+                print("  ", l)
+        elif sample_raw_lines:
+            print("[debug] No test names matched. Sample lines from log:")
+            for l in sample_raw_lines:
+                print("  ", l)
+
     return pd.DataFrame(records)
 
 

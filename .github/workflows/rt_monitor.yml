@@ -1,0 +1,53 @@
+name: RT monitoring
+
+on:
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: "Comma-separated platforms (e.g. hera,orion,hercules,gaeac6)"
+        required: true
+        default: "ursa,orion,hercules,gaeac6"
+        type: string
+      tests:
+        description: "Comma-separated RT names (leave blank to auto-discover s2sw_...)"
+        required: false
+        default: ""
+        type: string
+      since_date:
+        description: "Start date for git log (YYYY-MM-DD)"
+        required: true
+        default: "2025-11-01"
+        type: string
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install pandas matplotlib tabulate
+
+      - name: Run multi-platform RT monitoring
+        run: |
+          python scripts/rt_monitor.py \
+            --repo-dir "." \
+            --platforms "${{ inputs.platforms }}" \
+            --tests "${{ inputs.tests }}" \
+            --since "${{ inputs.since_date }}"
+
+      - name: Upload plot and CSV artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rt-competition-multi
+          path: |
+            rt_competition_multi.png
+            rt_competition_multi.csv

@@ -15,6 +15,7 @@ list(APPEND cice_shared_files
   #Analysis List:
   CICE/cicecore/cicedyn/analysis/ice_diagnostics.F90
   CICE/cicecore/cicedyn/analysis/ice_diagnostics_bgc.F90
+  CICE/cicecore/cicedyn/analysis/ice_diagnostics_netcdf.F90
   CICE/cicecore/cicedyn/analysis/ice_history.F90
   CICE/cicecore/cicedyn/analysis/ice_history_bgc.F90
   CICE/cicecore/cicedyn/analysis/ice_history_drag.F90
